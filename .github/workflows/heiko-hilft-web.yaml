@@ -1,0 +1,103 @@
+# SPDX-FileCopyrightText: 2026 Revolutec (Heiko Hilft)
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Baut FluffyChat-Web mit dem Heiko-Hilft-Patch und pusht das Image nach
+# ghcr.io/cryptomentor-de/fluffychat. Tags: heiko-hilft-<sha12> bei jedem Push
+# auf den Branch heiko-hilft, zusaetzlich der Git-Tag (z. B. v2.9.0-hh.1).
+# Im Cluster wird das Image per Digest gepinnt (cryptomentor-de/k8s,
+# apps/matrix/03-fluffychat-web.yaml). Ablauf je Upstream-Release: README.md,
+# Abschnitt "Aenderungen gegenueber Upstream".
+name: Heiko Hilft Web Image
+
+on:
+  push:
+    branches: [heiko-hilft]
+    tags: ['v*-hh.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heiko-hilft-web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version-file: .tool_versions.yaml
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib/utils/post_logout_redirect.dart lib/widgets/matrix.dart test/post_logout_redirect_test.dart
+      - run: flutter analyze
+      - run: flutter test test/post_logout_redirect_test.dart
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version-file: .tool_versions.yaml
+          cache: true
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # stable
+        with:
+          toolchain: stable
+      - run: rustup component add rust-src --toolchain nightly-x86_64-unknown-linux-gnu
+      - run: flutter pub get
+      - name: Prepare web
+        run: ./scripts/prepare-web.sh
+      - run: rm ./assets/vodozemac/.gitignore
+      - name: Build web
+        run: flutter build web --dart-define=FLUTTER_WEB_CANVASKIT_URL=canvaskit/ --release --source-maps
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=sha,prefix=heiko-hilft-,format=short
+            type=ref,event=tag
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.licenses=AGPL-3.0-or-later
+      - id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: build/web
+          file: heiko-hilft/Dockerfile
+          push: true
+          provenance: false
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+      - name: Summary
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          {
+            echo "### Image"
+            echo
+            echo '```'
+            echo "${TAGS}"
+            echo "digest: ${DIGEST}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

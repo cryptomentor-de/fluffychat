@@ -13,6 +13,7 @@ import 'package:fluffychat/utils/init_with_restore.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_file_extension.dart';
 import 'package:fluffychat/utils/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
+import 'package:fluffychat/utils/post_logout_redirect.dart';
 import 'package:fluffychat/utils/uia_request_manager.dart';
 import 'package:fluffychat/utils/voip_plugin.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
@@ -259,7 +260,10 @@ class MatrixState extends State<Matrix> {
 
           _cancelSubs(c.clientName);
           widget.clients.remove(c);
-          ClientManager.removeClientNameFromStore(c.clientName, store);
+          final storeCleanup = ClientManager.removeClientNameFromStore(
+            c.clientName,
+            store,
+          );
           InitWithRestoreExtension.deleteSessionBackup(name);
 
           if (loggedInWithMultipleClients) {
@@ -279,6 +283,8 @@ class MatrixState extends State<Matrix> {
             return;
           }
           FluffyChatApp.router.go('/');
+          // Heiko Hilft: nach dem letzten Konto auch die SSO-Sitzung beenden.
+          PostLogoutRedirect.redirectIfConfigured(pendingCleanup: storeCleanup);
         });
     onUiaRequest[name] ??= c.onUiaRequest.stream.listen(uiaRequestHandler);
     if (PlatformInfos.isWeb || PlatformInfos.isLinux) {

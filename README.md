@@ -5,6 +5,40 @@ SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
 SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 
+## Änderungen gegenüber Upstream (Heiko Hilft)
+
+Dieser Fork von [krille-chan/fluffychat](https://github.com/krille-chan/fluffychat) betreibt den Web-Client unter https://chat.revolutec.de. Er ist der nach AGPL-3.0 §13 angebotene Quellcode dieser Installation. Branch `heiko-hilft`, Basis Upstream-Tag `v2.9.0`. Lizenz unverändert (AGPL-3.0-or-later).
+
+Änderungen:
+
+1. **Weiterleitung nach dem Abmelden** (`lib/utils/post_logout_redirect.dart`, Aufruf in `lib/widgets/matrix.dart` im Logout-Listener): Meldet sich im Browser das letzte Konto ab (Einstellungen → Abmelden, Konto löschen, `/logout`, `/logoutall`, vom Server beendete Sitzung), leitet die App nach dem Löschen der lokalen Sitzung auf die Adresse aus dem neuen `config.json`-Schlüssel `postLogoutRedirectUrl` weiter, z. B. die Abmeldeseite des SSO-Anbieters. Nur im Web, nur absolute `https`-Adressen. Ohne den Schlüssel verhält sich die App wie Upstream. Die Datei wird beim Abmelden frisch gelesen, Änderungen wirken also auch in Browsern, die die App schon geöffnet hatten.
+2. **Quellcode-Link** im Info-Dialog (`lib/config/app_config.dart`, `sourceCodeUrl`) zeigt auf diesen Fork.
+3. **Build** (`.github/workflows/heiko-hilft-web.yaml`, `heiko-hilft/Dockerfile`): `flutter analyze`, Test, `flutter build web` mit der Flutter-Version aus `.tool_versions.yaml`, Image nach `ghcr.io/cryptomentor-de/fluffychat`.
+
+Beispiel `config.json`:
+
+```json
+{
+  "applicationName": "Chat",
+  "defaultHomeserver": "https://matrix.revolutec.de",
+  "presetHomeserver": "matrix.revolutec.de",
+  "postLogoutRedirectUrl": "https://login.heiko-hilft.de/abmelden"
+}
+```
+
+Neues Upstream-Release nachziehen:
+
+```sh
+git fetch upstream --tags
+git checkout -b heiko-hilft-vX.Y.Z vX.Y.Z
+git cherry-pick v2.9.0..heiko-hilft   # bzw. die Basis des letzten Stands
+# Konflikte lösen (meist nur lib/widgets/matrix.dart), danach
+git push origin heiko-hilft-vX.Y.Z:heiko-hilft --force-with-lease
+git tag vX.Y.Z-hh.1 && git push origin vX.Y.Z-hh.1
+```
+
+Der Workflow baut das Image. Den Digest aus der Zusammenfassung des Workflow-Laufs in `cryptomentor-de/k8s`, `apps/matrix/03-fluffychat-web.yaml` eintragen.
+
 ![Screenshot](https://github.com/krille-chan/fluffychat/blob/main/assets/banner_transparent.png?raw=true)
 
 [FluffyChat](https://fluffy.chat) is an open source, nonprofit and cute [[matrix](https://matrix.org)] client written in [Flutter](https://flutter.dev). The goal of the app is to create an easy to use instant messenger which is open source and accessible for everyone.
