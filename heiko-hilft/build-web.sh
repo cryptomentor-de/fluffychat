@@ -7,13 +7,14 @@
 # Laeuft als root in docker.io/library/ubuntu:26.04 (im Cluster: Workflow
 # build-fluffychat-web.yaml im Repo cryptomentor-de/k8s, Cluster-Runner + Kaniko).
 # Ablauf wie das Upstream-Dockerfile, zusaetzlich Format-, Analyse- und Testlauf
-# fuer den Heiko-Hilft-Patch. Danach: heiko-hilft/Dockerfile mit build/web als Kontext.
+# fuer den Heiko-Hilft-Patch (cmake/ninja/clang: native Build-Hooks, z. B. webcrypto,
+# fuer flutter test). Danach: heiko-hilft/Dockerfile mit build/web als Kontext.
 set -eu
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y --no-install-recommends curl wget git unzip xz-utils jq \
-  build-essential pkg-config libssl-dev ca-certificates
+  build-essential pkg-config libssl-dev ca-certificates cmake ninja-build clang
 
 YQ_VERSION=v4.40.5
 YQ_SHA256=bccbf5ce1717ea5cec9662446b8bfa5863747ffb0a49a32e4c8dd23ada5c26fa
