@@ -1502,11 +1502,6 @@
         "type": "String",
         "placeholders": {}
     },
-    "youHaveBeenBannedFromThisChat": "Sinulle on annettu porttikielto tähän keskusteluun",
-    "@youHaveBeenBannedFromThisChat": {
-        "type": "String",
-        "placeholders": {}
-    },
     "removeFromSpace": "Poista tilasta",
     "roomVersion": "Huoneen versio",
     "@roomVersion": {
@@ -1648,11 +1643,6 @@
         "type": "String",
         "placeholders": {}
     },
-    "videoCall": "Videopuhelu",
-    "@videoCall": {
-        "type": "String",
-        "placeholders": {}
-    },
     "sender": "Lähettäjä",
     "startedACall": "{senderName} aloitti puhelun",
     "@startedACall": {
@@ -1726,9 +1716,6 @@
     "unsupportedAndroidVersionLong": "Tämä ominaisuus vaatii uudemman Android-version. Tarkistathan päivitykset tai Lineage OS :n tuki.",
     "unsupportedAndroidVersion": "Ei tuettu Android-versio",
     "reportUser": "Ilmianna käyttäjä",
-    "voiceCall": "Äänipuhelu",
-    "videoCallsBetaWarning": "Huomaathan videopuheluiden ovan beta-asteella. Ne eivät ehkä toimi odotetusti tai toimi ollenkaan kaikilla alustoilla.",
-    "placeCall": "Soita",
     "reactedWith": "{sender} reagoi {reaction}",
     "@reactedWith": {
         "type": "String",
@@ -1743,7 +1730,6 @@
     },
     "pinMessage": "Kiinnitä huoneeseen",
     "confirmEventUnpin": "Haluatko varmasti irrottaa tapahtuman pysyvästi?",
-    "experimentalVideoCalls": "Kokeelliset videopuhelut",
     "youRejectedTheInvitation": "Kieltäydyit kutsusta",
     "youJoinedTheChat": "Liityit keskusteluun",
     "youAcceptedTheInvitation": "👍 Hyväksyit kutsun",
@@ -2020,7 +2006,6 @@
     },
     "globalChatId": "Yleisesti pätevä keskustelutunnus",
     "accessAndVisibilityDescription": "Kuka voi liittyä tähän pikakeskusteluun ja miten pikakeskustelun voi löytää.",
-    "calls": "Puhelut",
     "customEmojisAndStickers": "Mukautetut emojit ja tarrat",
     "customEmojisAndStickersBody": "Lisää tai jaa mukautettuja emojeja tai tarroja, joita voidaan käyttää missä tahansa pikakeskustelussa.",
     "hideInvalidOrUnknownMessageFormats": "Piilota virheelliset tai tuntemattomat viestimuodot",

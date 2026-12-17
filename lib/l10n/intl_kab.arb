@@ -690,7 +690,6 @@
     "globalChatId": "Asulay n udiwenni amatu",
     "accessAndVisibility": "Addaf d twalit",
     "accessAndVisibilityDescription": "Anwa i yesɛan turagt ad yernu ɣer udiwenni-agi u amek adiwenni yezmer ad yettwaf.",
-    "calls": "Isawalen",
     "customEmojisAndStickers": "Imujiten yugnen akked tcṛeṭ n tesfift",
     "customEmojisAndStickersBody": "Rnu neɣ bḍu imujiten yugnen neɣ tcṛeṭ n tesfift i zemren ad ttwasqedcen deg yal adiwenni.",
     "emptyChat": "Adiwenni d ilem",
@@ -962,11 +961,6 @@
         "type": "String",
         "placeholders": {}
     },
-    "videoCall": "Asiwel s tvidyut",
-    "@videoCall": {
-        "type": "String",
-        "placeholders": {}
-    },
     "visibilityOfTheChatHistory": "Tawalit n uzray n udiwenni",
     "@visibilityOfTheChatHistory": {
         "type": "String",
@@ -1052,11 +1046,6 @@
         "type": "String",
         "placeholders": {}
     },
-    "youHaveBeenBannedFromThisChat": "Tettwagedleḍ seg udiwenni-agi",
-    "@youHaveBeenBannedFromThisChat": {
-        "type": "String",
-        "placeholders": {}
-    },
     "yourPublicKey": "Tasarut-ik·im tazayezt",
     "@yourPublicKey": {
         "type": "String",
@@ -1084,8 +1073,6 @@
     "pinMessage": "Senteḍ ɣer texxamt",
     "confirmEventUnpin": "Tebɣiḍ ad tekkseḍ s wudem imezgi asenṭed n tadyant-nni?",
     "emojis": "Imujiten",
-    "placeCall": "Sɛeddi Asiwel",
-    "voiceCall": "Asiwel n taɣect",
     "removeAllOtherDevices": "Kkes akk ibenkan-nniḍen",
     "@removeAllOtherDevices": {
         "type": "String",
@@ -1680,7 +1667,6 @@
             }
         }
     },
-    "experimentalVideoCalls": "Isawalen uvidya s wudem armitan",
     "newSpace": "Tallunt tamaynut",
     "verifiedDevicesOnly": "Ibenkan yettwasneqden kan",
     "optionalMessage": "(D afrayan) izen…",

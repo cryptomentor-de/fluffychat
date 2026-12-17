@@ -3,15 +3,19 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import 'dart:developer';
+
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/routes.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/widgets/app_lock.dart';
+import 'package:fluffychat/widgets/layouts/call_overlay.dart';
 import 'package:fluffychat/widgets/theme_builder.dart';
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -23,6 +27,7 @@ class FluffyChatApp extends StatelessWidget {
   final List<Client> clients;
   final ({String? pincode, bool useBiometrics}) appLockSettings;
   final SharedPreferences store;
+  final Locale? locale;
 
   const FluffyChatApp({
     super.key,
@@ -30,6 +35,7 @@ class FluffyChatApp extends StatelessWidget {
     required this.clients,
     required this.store,
     required this.appLockSettings,
+    this.locale,
   });
 
   /// getInitialLink may rereturn the value multiple times if this view is
@@ -52,6 +58,23 @@ class FluffyChatApp extends StatelessWidget {
         return '/';
       }
 
+      if (state.uri.scheme == 'matrix') {
+        debugger();
+        final type = state.uri.pathSegments.first;
+        final id = state.uri.pathSegments[1];
+        switch (type) {
+          case 'roomid':
+            final roomId = '!$id';
+            return '/rooms/$roomId';
+          case 'r':
+            final alias = '#$id';
+            return '/rooms/newprivatechat#$alias';
+          case 'u':
+            final userId = '@$id';
+            return '/rooms/newprivatechat#$userId';
+        }
+      }
+
       // Pass deep links to app:
       if (state.uri.toString().startsWith(AppConfig.deepLinkPrefix)) {
         return '/rooms/newprivatechat#${state.uri}';
@@ -66,6 +89,8 @@ class FluffyChatApp extends StatelessWidget {
       builder: (context, themeMode, primaryColor) => MaterialApp.router(
         title: AppSettings.applicationName.value,
         themeMode: themeMode,
+        debugShowCheckedModeBanner: false,
+        locale: locale,
         theme: FluffyThemes.buildTheme(context, Brightness.light, primaryColor),
         darkTheme: FluffyThemes.buildTheme(
           context,
@@ -73,7 +98,11 @@ class FluffyChatApp extends StatelessWidget {
           primaryColor,
         ),
         scrollBehavior: CustomScrollBehavior(),
-        localizationsDelegates: L10n.localizationsDelegates,
+        localizationsDelegates: [
+          ...L10n.localizationsDelegates,
+          ...GlobalMaterialLocalizations.delegates,
+          ...GlobalCupertinoLocalizations.delegates,
+        ],
         supportedLocales: L10n.supportedLocales,
         routerConfig: router,
         builder: (context, child) => AppLockWidget(
@@ -85,7 +114,9 @@ class FluffyChatApp extends StatelessWidget {
           child: Matrix(
             clients: clients,
             store: store,
-            child: testWidget ?? child,
+            child: CallOverlay(
+              child: testWidget ?? child ?? const SizedBox.shrink(),
+            ),
           ),
         ),
       ),

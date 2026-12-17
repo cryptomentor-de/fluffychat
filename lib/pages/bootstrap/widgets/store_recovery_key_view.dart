@@ -7,7 +7,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/bootstrap/view_model/bootstrap_view_model.dart';
 import 'package:fluffychat/utils/fluffy_share.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class StoreRecoveryKeyView extends StatelessWidget {
   final BootstrapViewModel viewModel;
@@ -29,8 +29,11 @@ class StoreRecoveryKeyView extends StatelessWidget {
           decoration: InputDecoration(
             suffixIcon: IconButton(
               icon: Icon(Icons.copy_outlined),
-              onPressed: () =>
-                  FluffyShare.share(viewModel.value.recoveryKey!, context),
+              onPressed: () => FluffyShare.share(
+                viewModel.value.recoveryKey!,
+                context,
+                copyOnly: true,
+              ),
             ),
           ),
         ),

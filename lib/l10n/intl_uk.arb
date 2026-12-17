@@ -313,7 +313,7 @@
             }
         }
     },
-    "countParticipants": "Учасників: {count}",
+    "countParticipants": "{count, plural, =1{1 учасник} other{Учасників: {count}}}",
     "@countParticipants": {
         "type": "String",
         "placeholders": {
@@ -546,7 +546,7 @@
             }
         }
     },
-    "isTyping": "пише…",
+    "isTyping": "пише",
     "@isTyping": {
         "type": "String",
         "placeholders": {}
@@ -1028,11 +1028,6 @@
         "type": "String",
         "placeholders": {}
     },
-    "videoCall": "Відеовиклик",
-    "@videoCall": {
-        "type": "String",
-        "placeholders": {}
-    },
     "visibilityOfTheChatHistory": "Видимість історії бесіди",
     "@visibilityOfTheChatHistory": {
         "type": "String",
@@ -1090,11 +1085,6 @@
     },
     "youAreNoLongerParticipatingInThisChat": "Ви більше не берете участь у цій бесіді",
     "@youAreNoLongerParticipatingInThisChat": {
-        "type": "String",
-        "placeholders": {}
-    },
-    "youHaveBeenBannedFromThisChat": "Ви були заблоковані у цій бесіді",
-    "@youHaveBeenBannedFromThisChat": {
         "type": "String",
         "placeholders": {}
     },
@@ -1740,12 +1730,8 @@
     "emojis": "Емодзі",
     "pinMessage": "Прикріпити в кімнаті",
     "confirmEventUnpin": "Ви впевнені, що бажаєте назавжди відкріпити подію?",
-    "placeCall": "Здійснити виклик",
     "unsupportedAndroidVersion": "Непідтримувана версія Android",
-    "voiceCall": "Голосовий виклик",
     "unsupportedAndroidVersionLong": "Для цієї функції потрібна новіша версія Android. Перевірте наявність оновлень або підтримку Lineage OS.",
-    "videoCallsBetaWarning": "Зауважте, що відеовиклики на ранньому етапі розробки. Вони можуть працювати не так, як очікувалося, або взагалі не працювати на всіх платформах.",
-    "experimentalVideoCalls": "Експериментальні відеовиклики",
     "youInvitedBy": "📩 Ви були запрошені {user}",
     "@youInvitedBy": {
         "placeholders": {
@@ -2116,7 +2102,6 @@
     "globalChatId": "Глобальний ID бесіди",
     "accessAndVisibility": "Доступ і видимість",
     "accessAndVisibilityDescription": "Хто може приєднатися до цієї бесіди і як її можна знайти.",
-    "calls": "Виклики",
     "customEmojisAndStickers": "Власні емодзі та наліпки",
     "customEmojisAndStickersBody": "Додавайте або діліться власними емодзі або наліпками, які можна використовувати в будь-якій бесіді.",
     "createNewAddress": "Створити нову адресу",
@@ -2549,5 +2534,84 @@
     },
     "deviceIdentityKey": "Ключ пристрою",
     "showMore": "Показати ще",
-    "showLess": "Показати менше"
+    "showLess": "Показати менше",
+    "unexpectedErrorOccurded": "На жаль сталася неочікувана помилка: {msg}",
+    "@unexpectedErrorOccurded": {
+        "placeholders": {
+            "msg": {
+                "type": "String"
+            }
+        }
+    },
+    "videoCallsBetaWarning": "Відеовиклики на ранньому етапі розробки. Поведінка може бути непередбачуваною. Будемо раді отримати від вас відгук.",
+    "editImage": "Змінити зображення",
+    "@editImage": {
+        "type": "String",
+        "placeholders": {}
+    },
+    "rotateLeft": "Обернути ліворуч",
+    "@rotateLeft": {
+        "type": "String",
+        "placeholders": {}
+    },
+    "rotateRight": "Обернути праворуч",
+    "@rotateRight": {
+        "type": "String",
+        "placeholders": {}
+    },
+    "mirror": "Віддзеркалити",
+    "@mirror": {
+        "type": "String",
+        "placeholders": {}
+    },
+    "save": "Зберегти",
+    "@save": {
+        "type": "String",
+        "placeholders": {}
+    },
+    "draw": "Малювати",
+    "@draw": {
+        "type": "String",
+        "placeholders": {}
+    },
+    "undo": "Скасувати",
+    "@undo": {
+        "type": "String",
+        "placeholders": {}
+    },
+    "clear": "Очистити",
+    "@clear": {
+        "type": "String",
+        "placeholders": {}
+    },
+    "eraser": "Гумка",
+    "@eraser": {
+        "type": "String",
+        "placeholders": {}
+    },
+    "crop": "Обрізати",
+    "@crop": {
+        "type": "String",
+        "placeholders": {}
+    },
+    "accountsAndSettings": "Облікові записи та налаштування",
+    "@accountsAndSettings": {
+        "type": "String",
+        "placeholders": {}
+    },
+    "sendingFilesDoNotExit": "Надсилання {count} файлів... Не виходьте!",
+    "@sendingFilesDoNotExit": {
+        "type": "String",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
+    },
+    "compressingVideo": "Стиснення відео...",
+    "resetAccount": "Скинути обліковий запис",
+    "@resetAccount": {
+        "type": "String",
+        "placeholders": {}
+    }
 }
