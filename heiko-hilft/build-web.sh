@@ -43,4 +43,6 @@ flutter test test/post_logout_redirect_test.dart
 
 ./scripts/prepare-web.sh
 rm -f ./assets/vodozemac/.gitignore
-flutter build web --dart-define=FLUTTER_WEB_CANVASKIT_URL=canvaskit/ --release --source-maps
+# Ohne Source-Maps und ohne Wasm-Probelauf: beides braucht viel Speicher, im Cluster stehen
+# dem Build gut 5 GiB zur Verfuegung (GitHub-Runner: 16 GiB).
+flutter build web --dart-define=FLUTTER_WEB_CANVASKIT_URL=canvaskit/ --release --no-wasm-dry-run
