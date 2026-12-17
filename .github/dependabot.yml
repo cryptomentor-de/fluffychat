@@ -1,23 +1,24 @@
+# Heiko-Hilft-Fork (cryptomentor-de/k8s#688, #1203): nur Sicherheits-Updates.
+# Versions-Updates sind je Oekosystem abgeschaltet (open-pull-requests-limit: 0), neue
+# Upstream-Versionen kommen ueber das Nachziehen eines Upstream-Release (README, Abschnitt
+# "Aenderungen gegenueber Upstream"). Sicherheits-PRs haben ein eigenes, festes Limit und
+# bleiben aktiv. Die Upstream-Workflows (integrate.yaml u. a.) sind im Fork deaktiviert,
+# Dependabot-PRs starten deshalb keine Laeufe auf GitHub-Runnern.
 version: 2
 updates:
   - package-ecosystem: "pub"
     directory: "/"
     schedule:
-      interval: "daily"
-    allow:
-      - dependency-name: "*"
+      interval: "weekly"
     commit-message:
       prefix: "build: "
       include: "scope"
-    assignees:
-      - "krille-chan"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0  # nur Sicherheits-Updates (eigenes Limit), keine Versions-PRs
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "daily"
-    allow:
-      - dependency-name: "*"
+      interval: "weekly"
     commit-message:
       prefix: "build: "
       include: "scope"
+    open-pull-requests-limit: 0  # nur Sicherheits-Updates (eigenes Limit), keine Versions-PRs
