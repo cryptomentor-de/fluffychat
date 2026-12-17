@@ -34,7 +34,6 @@
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:localeConfig="@xml/locale_config"
-        android:networkSecurityConfig="@xml/network_security_config"
     >
         <activity
             android:name=".MainActivity"
@@ -121,6 +120,18 @@
           </intent-filter>
         </service>
 
+        <!-- Workaround so UP reuses the same isolate.
+        https://codeberg.org/UnifiedPush/flutter-connector/src/branch/main/unifiedpush_android/android/src/main/kotlin/org/unifiedpush/flutter/connector/UnifiedPushService.kt#L17-L32
+        -->
+        <service android:name="org.unifiedpush.flutter.connector.UnifiedPushService"
+          tools:node="remove" />
+        <service android:name=".UnifiedPushService"
+          android:exported="false">
+          <intent-filter>
+            <action android:name="org.unifiedpush.android.connector.PUSH_EVENT"/>
+          </intent-filter>
+        </service>
+
         <service android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
              android:foregroundServiceType="camera|microphone|mediaProjection|shortService"
              android:exported="false">
@@ -139,5 +150,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+
+        <!-- Enables configuration via MDM -->
+        <meta-data android:name="android.content.APP_RESTRICTIONS"
+            android:resource="@xml/app_restrictions" />
+
     </application>
 </manifest>

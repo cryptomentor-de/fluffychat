@@ -1126,11 +1126,6 @@
         "type": "String",
         "placeholders": {}
     },
-    "videoCall": "Videóhívás",
-    "@videoCall": {
-        "type": "String",
-        "placeholders": {}
-    },
     "visibilityOfTheChatHistory": "Csevegési előzmény láthatósága",
     "@visibilityOfTheChatHistory": {
         "type": "String",
@@ -1193,11 +1188,6 @@
     },
     "youAreNoLongerParticipatingInThisChat": "Immáron nem vesz részt ebben a csevegésben",
     "@youAreNoLongerParticipatingInThisChat": {
-        "type": "String",
-        "placeholders": {}
-    },
-    "youHaveBeenBannedFromThisChat": "Kitiltották ebből a csevegésből",
-    "@youHaveBeenBannedFromThisChat": {
         "type": "String",
         "placeholders": {}
     },
@@ -1777,7 +1767,6 @@
             }
         }
     },
-    "videoCallsBetaWarning": "Kérem vegye figyelembe, hogy a videó hívások jelenleg béta fázisban vannak. Nem biztos, hogy megfelelően fognak működni, vagy egyáltalán elindulnak egyes platformokon.",
     "fileIsTooBigForServer": "Nem küldhető el! A szerver csak {max} határig enged csatolmányokat.",
     "verified": "Hitelesített",
     "@verified": {
@@ -1802,7 +1791,6 @@
         "type": "String",
         "placeholders": {}
     },
-    "experimentalVideoCalls": "Kísérleti videó hívások",
     "redactedByBecause": "{username} által szerkesztve, mivel: \"{reason}\"",
     "@redactedByBecause": {
         "type": "String",
@@ -1897,7 +1885,6 @@
     },
     "sendTypingNotifications": "Gépelési értesítés megjelenítése",
     "inviteGroupChat": "📨 Meghívó a csoportba",
-    "voiceCall": "Hang hívás",
     "importEmojis": "Emojik importálása",
     "wasDirectChatDisplayName": "Üres csevegés (korábban {oldDisplayName})",
     "@wasDirectChatDisplayName": {
@@ -1975,7 +1962,6 @@
     "invite": "Meghívás",
     "unsupportedAndroidVersionLong": "Ehhez a funkcióhoz egy újabb Android verzió kell. Kérem ellenőrizze be van e frissítve teljesen készüléke, esetlegesen van e LineageOS támogatás hozzá.",
     "storeSecurlyOnThisDevice": "Biztonságos tárolás az eszközön",
-    "placeCall": "Tér hívás",
     "block": "Blokkolás",
     "blockedUsers": "Blokkolt felhasználók",
     "blockListDescription": "Az Önt zavaró felhasználókat blokkolhatja. A blokkolt listán található felhasználóktól nem tud fogadni üzenetet vagy szoba meghívást.",
@@ -2104,7 +2090,6 @@
     "verifyOtherDeviceDescription": "Amikor egy másik eszközt hitelesít, az eszközök kulcsokat cserélnek egymás között, ezáltal növelve az összbiztonságot. 💪 Amikor megkezdődik a folyamat, mind a két eszközön megjelenik egy felugró üzenet. Hangulatjelek és számok sorozata fog megjelenni, amit össze tud hasonlítani a két eszközön. Érdemes tehát mind a két eszközt a közelben tartani. 🤳",
     "accessAndVisibility": "Hozzáférés és láthatóság",
     "accessAndVisibilityDescription": "Ki számára engedélyezett a csevegéshez való csatlakozás, és hogyan találhatja azt meg.",
-    "calls": "Hívások",
     "hideInvalidOrUnknownMessageFormats": "Érvénytelen vagy ismeretlen üzenetformátum elrejtése",
     "passwordRecoverySettings": "Jelszó-helyreállítási beállítások",
     "noOneCanJoin": "Senki sem csatlakozhat",

@@ -1477,11 +1477,6 @@
         "type": "String",
         "placeholders": {}
     },
-    "videoCall": "Видео позив",
-    "@videoCall": {
-        "type": "String",
-        "placeholders": {}
-    },
     "visibilityOfTheChatHistory": "Одреди видљивост историје",
     "@visibilityOfTheChatHistory": {
         "type": "String",
@@ -1564,11 +1559,6 @@
     },
     "youAreNoLongerParticipatingInThisChat": "Више не учествујете у овом ћаскању",
     "@youAreNoLongerParticipatingInThisChat": {
-        "type": "String",
-        "placeholders": {}
-    },
-    "youHaveBeenBannedFromThisChat": "Забрањено вам је ово ћаскање",
-    "@youHaveBeenBannedFromThisChat": {
         "type": "String",
         "placeholders": {}
     },

@@ -14,21 +14,20 @@ import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_file_extension.dar
 import 'package:fluffychat/utils/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/post_logout_redirect.dart';
+import 'package:fluffychat/utils/push_helper.dart';
 import 'package:fluffychat/utils/uia_request_manager.dart';
-import 'package:fluffychat/utils/voip_plugin.dart';
 import 'package:fluffychat/widgets/adaptive_dialogs/show_ok_cancel_alert_dialog.dart';
 import 'package:fluffychat/widgets/fluffy_chat_app.dart';
 import 'package:fluffychat/widgets/future_loading_dialog.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:intl/intl.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/encryption.dart';
 import 'package:matrix/matrix.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:universal_html/html.dart' as html;
 import 'package:url_launcher/url_launcher_string.dart';
 
 import '../config/setting_keys.dart';
@@ -70,14 +69,17 @@ class MatrixState extends State<Matrix> {
 
   BackgroundPush? backgroundPush;
 
+  final ValueNotifier<String?> activeCallRoomId = ValueNotifier(null);
+  final ValueNotifier<CallPosition> callPosition = ValueNotifier(
+    CallPosition.fullScreen,
+  );
+
   Client get client {
     if (_activeClient < 0 || _activeClient >= widget.clients.length) {
       return currentBundle!.first!;
     }
     return widget.clients[_activeClient];
   }
-
-  VoipPlugin? voipPlugin;
 
   bool get isMultiAccount => widget.clients.length > 1;
 
@@ -88,8 +90,6 @@ class MatrixState extends State<Matrix> {
     final i = widget.clients.indexWhere((c) => c == cl);
     if (i != -1) {
       _activeClient = i;
-      // TODO: Multi-client VoiP support
-      createVoipPlugin();
     } else {
       Logs().w('Tried to set an unknown client ${cl!.userID} as active');
     }
@@ -178,6 +178,7 @@ class MatrixState extends State<Matrix> {
   final onRoomKeyRequestSub = <String, StreamSubscription>{};
   final onKeyVerificationRequestSub = <String, StreamSubscription>{};
   final onNotification = <String, StreamSubscription>{};
+  final onReceipts = <String, StreamSubscription>{};
   final onLogoutSub = <String, StreamSubscription<LoginState>>{};
   final onUiaRequest = <String, StreamSubscription<UiaRequest>>{};
 
@@ -210,6 +211,7 @@ class MatrixState extends State<Matrix> {
   }
 
   AppLifecycleListener? _listener;
+  AppLifecycleState? _lifecycleState;
 
   void _registerSubs(String name) {
     final c = getClientByName(name);
@@ -287,27 +289,27 @@ class MatrixState extends State<Matrix> {
           PostLogoutRedirect.redirectIfConfigured(pendingCleanup: storeCleanup);
         });
     onUiaRequest[name] ??= c.onUiaRequest.stream.listen(uiaRequestHandler);
-    if (PlatformInfos.isWeb || PlatformInfos.isLinux) {
-      FlutterLocalNotificationsPlugin().initialize(
-        settings: InitializationSettings(
-          linux: LinuxInitializationSettings(
-            defaultActionName: FluffyChatNotificationActions.open.name,
-          ),
-        ),
-        onDidReceiveNotificationResponse: (response) => notificationTap(
-          response,
-          clients: widget.clients,
-          router: FluffyChatApp.router,
-          l10n: null,
-        ),
-      );
+    final flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
+    if (PlatformInfos.isWeb || PlatformInfos.isDesktop) {
       c.onSync.stream.first.then((s) {
-        html.Notification.requestPermission();
+        if (kIsWeb) {
+          WebFlutterLocalNotificationsPlugin().requestNotificationsPermission();
+        }
         onNotification[name] ??= c.onNotification.stream.listen(
           showLocalNotification,
         );
       });
     }
+    onReceipts[name] ??= c.onSync.stream.listen(
+      (syncUpdate) => cancelNotificationsOnSync(
+        syncUpdate,
+        c.clientName,
+        c.userID!,
+        // ignore: use_build_context_synchronously
+        L10n.of(context),
+        flutterLocalNotificationsPlugin,
+      ),
+    );
   }
 
   void _cancelSubs(String name) {
@@ -319,13 +321,11 @@ class MatrixState extends State<Matrix> {
     onLogoutSub.remove(name);
     onNotification[name]?.cancel();
     onNotification.remove(name);
+    onReceipts[name]?.cancel();
+    onReceipts.remove(name);
   }
 
-  void initMatrix() {
-    for (final c in widget.clients) {
-      _registerSubs(c.clientName);
-    }
-
+  Future<void> initMatrix() async {
     if (PlatformInfos.isMobile) {
       backgroundPush = BackgroundPush(
         this,
@@ -355,22 +355,38 @@ class MatrixState extends State<Matrix> {
         },
       );
     }
-
-    createVoipPlugin();
-  }
-
-  Future<void> createVoipPlugin() async {
-    if (!AppSettings.experimentalVoip.value) {
-      voipPlugin = null;
-      return;
+    if (backgroundPush == null) {
+      await FlutterLocalNotificationsPlugin().initialize(
+        settings: InitializationSettings(
+          linux: LinuxInitializationSettings(
+            defaultActionName: FluffyChatNotificationActions.open.name,
+          ),
+          windows: ClientManager.windowsNotificationSettings,
+          macOS: const DarwinInitializationSettings(),
+          iOS: const DarwinInitializationSettings(),
+          android: const AndroidInitializationSettings('notifications_icon'),
+        ),
+        onDidReceiveNotificationResponse: (response) => notificationTap(
+          response,
+          clients: widget.clients,
+          router: FluffyChatApp.router,
+          l10n: null,
+        ),
+      );
     }
-    voipPlugin = VoipPlugin(this);
+
+    for (final c in widget.clients) {
+      _registerSubs(c.clientName);
+    }
   }
 
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final foreground =
-        state != AppLifecycleState.inactive &&
-        state != AppLifecycleState.paused;
+    final wasDetached = _lifecycleState == AppLifecycleState.detached;
+    _lifecycleState = state;
+    if (wasDetached) {
+      backgroundPush?.openRoomFromNotification(newActivity: true);
+    }
+    final foreground = state == AppLifecycleState.resumed;
     for (final client in widget.clients) {
       client.syncPresence = state == AppLifecycleState.resumed
           ? null
@@ -400,6 +416,9 @@ class MatrixState extends State<Matrix> {
       sub.cancel();
     }
     for (final sub in onUiaRequest.values) {
+      sub.cancel();
+    }
+    for (final sub in onReceipts.values) {
       sub.cancel();
     }
     onRoomKeyRequestSub.clear();
@@ -447,3 +466,5 @@ class MatrixState extends State<Matrix> {
     file.save(context);
   }
 }
+
+enum CallPosition { fullScreen, top }

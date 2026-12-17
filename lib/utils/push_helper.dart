@@ -12,22 +12,28 @@ import 'package:collection/collection.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
+import 'package:fluffychat/utils/call_kit_params.dart';
 import 'package:fluffychat/utils/client_manager.dart';
+import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call.dart';
 import 'package:fluffychat/utils/matrix_sdk_extensions/matrix_locals.dart';
 import 'package:fluffychat/utils/notification_avatar_extension.dart';
 import 'package:fluffychat/utils/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:fluffychat/utils/start_push_foreground_service.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_new_badger/flutter_new_badger.dart';
 import 'package:flutter_shortcuts_new/flutter_shortcuts_new.dart';
 import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart' hide Result;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:synchronized/synchronized.dart';
 
 final Map<String, DateTime> lastReceivedPushNotification = {};
+
+final _pushLock = Lock();
 
 Future<void> pushHelper(
   PushNotification notification, {
@@ -39,14 +45,20 @@ Future<void> pushHelper(
   l10n ??= await lookupL10n(PlatformDispatcher.instance.locale);
 
   try {
-    await _tryPushHelper(
-      notification,
-      clients: clients,
-      l10n: l10n,
-      activeRoomId: activeRoomId,
-      flutterLocalNotificationsPlugin: flutterLocalNotificationsPlugin,
-    ).timeout(const Duration(seconds: 30));
+    await _pushLock.synchronized(
+      () => _tryPushHelper(
+        notification,
+        clients: clients,
+        l10n: l10n,
+        activeRoomId: activeRoomId,
+        flutterLocalNotificationsPlugin: flutterLocalNotificationsPlugin,
+      ).timeout(const Duration(seconds: 30)),
+    );
   } catch (e, s) {
+    if (e.toString() == 'Exception: Client is not logged in.') {
+      Logs().w('Ignore push notification, when not logged in', e);
+      return;
+    }
     if (PlatformInfos.isAndroid &&
         e is! TimeoutException &&
         e is! IOException &&
@@ -88,7 +100,7 @@ Future<void> pushHelper(
     }
     rethrow;
   } finally {
-    ForegroundServices.stopService('background_push');
+    if (!_pushLock.locked) ForegroundServices.stopService('background_push');
   }
 }
 
@@ -104,13 +116,6 @@ Future<void> _tryPushHelper(
     'Push helper has been started (background=$isBackgroundMessage).',
     notification.toJson(),
   );
-
-  if (notification.roomId != null &&
-      activeRoomId == notification.roomId &&
-      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
-    Logs().v('Room is in foreground. Stop push helper here.');
-    return;
-  }
 
   final clientName = notification.clientName;
   final store = await AppSettings.init();
@@ -140,6 +145,7 @@ Future<void> _tryPushHelper(
 
   if (event == null) {
     Logs().v('Notification is a clearing indicator.');
+    if (client.syncPending) return;
     if (clients?.length == 1 && (notification.counts?.unread == 0)) {
       await flutterLocalNotificationsPlugin.cancelAll();
     } else {
@@ -149,31 +155,13 @@ Future<void> _tryPushHelper(
           .oneShotSync()
           .timeout(const Duration(seconds: 8))
           .catchError((_) => null);
-
-      final activeNotifications = await flutterLocalNotificationsPlugin
-          .getActiveNotifications();
-      activeNotifications.removeWhere(
-        (notification) => notification.groupKey != client.clientName,
+      await cancelNotificationsOnSync(
+        client.onSync.value!,
+        clientName!,
+        client.userID!,
+        l10n,
+        flutterLocalNotificationsPlugin,
       );
-      var needsUpdateForSummaryNotification = false;
-      for (final activeNotification in activeNotifications) {
-        final room = client.rooms.singleWhereOrNull(
-          (room) =>
-              '${client.clientName}_${room.id}'.hashCode ==
-              activeNotification.id,
-        );
-        if (room != null && !room.isUnreadOrInvited) {
-          flutterLocalNotificationsPlugin.cancel(id: activeNotification.id!);
-          if (PlatformInfos.isAndroid) needsUpdateForSummaryNotification = true;
-        }
-      }
-      if (needsUpdateForSummaryNotification) {
-        await updateSummaryNotification(
-          clientName: client.clientName,
-          l10n: l10n,
-          flutterLocalNotificationsPlugin: flutterLocalNotificationsPlugin,
-        );
-      }
     }
     return;
   }
@@ -185,25 +173,17 @@ Future<void> _tryPushHelper(
     return;
   }
 
-  if (event.type.startsWith('m.call')) {
-    // make sure bg sync is on (needed to update hold, unhold events)
-    // prevent over write from app life cycle change
-    client.backgroundSync = true;
-  }
-
-  if (event.type == EventTypes.CallHangup) {
-    client.backgroundSync = false;
-  }
-
-  if (event.type.startsWith('m.call') && event.type != EventTypes.CallInvite) {
-    Logs().v('Push message is a m.call but not invite. Do not display.');
+  if (event.type == RtcNotificationContent.eventType &&
+      event.tryParseRtcNotificationContent()?.notificationType == .ring &&
+      PlatformInfos.isMobile) {
+    _showIncomingCall(event, l10n);
     return;
   }
 
-  if ((event.type.startsWith('m.call') &&
-          event.type != EventTypes.CallInvite) ||
-      event.type == 'org.matrix.call.sdp_stream_metadata_changed') {
-    Logs().v('Push message was for a call, but not call invite.');
+  if (notification.roomId != null &&
+      activeRoomId == notification.roomId &&
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+    Logs().v('Room is in foreground. Stop push helper here.');
     return;
   }
 
@@ -212,10 +192,9 @@ Future<void> _tryPushHelper(
   // Calculate the body
   final body = event.type == EventTypes.Encrypted
       ? l10n.newMessageInFluffyChat
-      : await event.calcLocalizedBody(
+      : event.calcLocalizedBody(
           matrixLocals,
           plaintextBody: true,
-          withSenderNamePrefix: false,
           hideReply: true,
           hideEdit: true,
           removeMarkdown: true,
@@ -309,40 +288,43 @@ Future<void> _tryPushHelper(
           groupConversation: !event.room.isDirectChat,
           messages: [newMessage],
         ),
-    ticker: event.calcLocalizedBodyFallback(
-      matrixLocals,
-      plaintextBody: true,
-      withSenderNamePrefix: !event.room.isDirectChat,
-      hideReply: true,
-      hideEdit: true,
-      removeMarkdown: true,
-    ),
+    ticker: event.room.isDirectChat
+        ? body
+        : l10n.senderMessage(senderName, body),
     importance: Importance.high,
     priority: Priority.max,
     groupKey: client.clientName,
-    actions: event.type == EventTypes.RoomMember
-        ? null
-        : <AndroidNotificationAction>[
-            AndroidNotificationAction(
-              FluffyChatNotificationActions.reply.name,
-              l10n.reply,
-              inputs: [
-                AndroidNotificationActionInput(label: l10n.writeAMessage),
-              ],
-              allowGeneratedReplies: true,
-              semanticAction: SemanticAction.reply,
-            ),
-            AndroidNotificationAction(
-              FluffyChatNotificationActions.markAsRead.name,
-              l10n.markAsRead,
-              semanticAction: SemanticAction.markAsRead,
-            ),
-            AndroidNotificationAction(
-              FluffyChatNotificationActions.mute.name,
-              l10n.mute,
-              semanticAction: SemanticAction.mute,
-            ),
-          ],
+    actions: switch (event.type) {
+      EventTypes.Message ||
+      EventTypes.Encrypted ||
+      EventTypes.Sticker => <AndroidNotificationAction>[
+        AndroidNotificationAction(
+          FluffyChatNotificationActions.reply.name,
+          l10n.reply,
+          inputs: [AndroidNotificationActionInput(label: l10n.writeAMessage)],
+          allowGeneratedReplies: true,
+          semanticAction: SemanticAction.reply,
+        ),
+        AndroidNotificationAction(
+          FluffyChatNotificationActions.markAsRead.name,
+          l10n.markAsRead,
+          semanticAction: SemanticAction.markAsRead,
+        ),
+        AndroidNotificationAction(
+          FluffyChatNotificationActions.mute.name,
+          l10n.mute,
+          semanticAction: SemanticAction.mute,
+        ),
+      ],
+      RtcNotificationContent.eventType => [
+        AndroidNotificationAction(
+          FluffyChatNotificationActions.enterCall.name,
+          l10n.enterCall,
+          semanticAction: SemanticAction.call,
+        ),
+      ],
+      _ => null,
+    },
   );
   final iOSAttachmentPath = PlatformInfos.isIOS
       ? await client.getIosNotificationAvatar(event.room.avatar)
@@ -412,10 +394,10 @@ Future<void> updateSummaryNotification({
 }) async {
   final activeNotifications =
       (await flutterLocalNotificationsPlugin.getActiveNotifications())
-          .where((n) => n.groupKey == clientName)
+          .where((n) => n.groupKey == clientName && n.id != clientName.hashCode)
           .toList();
 
-  if (activeNotifications.length <= 1) {
+  if (activeNotifications.isEmpty) {
     await flutterLocalNotificationsPlugin.cancel(id: clientName.hashCode);
     return;
   }
@@ -439,6 +421,7 @@ Future<void> updateSummaryNotification({
           activeNotifications.map((n) => n.body ?? '').toList(),
         ),
         autoCancel: false,
+        silent: true,
       ),
     ),
   );
@@ -494,7 +477,135 @@ extension on PushNotification {
     final roomId = this.roomId;
     if (roomId == null) return 0;
     final clientName = this.clientName;
+    if (PlatformInfos.isCupertinoStyle) {
+      return '${clientName}_${roomId}_$eventId'.hashCode;
+    }
     if (clientName == null) return roomId.hashCode;
     return '${clientName}_$roomId'.hashCode;
+  }
+}
+
+Future<void> _showIncomingCall(Event event, L10n l10n) async {
+  final callId = '${event.room.id}|${event.room.client.clientName}';
+  final activeCalls = await FlutterCallkitIncoming.activeCalls();
+  if (activeCalls.any((call) => call.id == callId)) {
+    Logs().d(
+      'Call with this ID is already active. Ignoring this Push Notification...',
+      callId,
+    );
+    return;
+  }
+  final intentStr = event.content.tryGet<String>('m.call.intent');
+  final intent =
+      MatrixRtcCallIntent.values.singleWhereOrNull(
+        (i) => i.name == intentStr,
+      ) ??
+      .video;
+  final timeout =
+      event.tryParseRtcNotificationContent()?.lifetime ??
+      RtcNotificationContent.defaultLifetime;
+  final params = await buildFluffyChatCallKitParams(
+    event.room,
+    l10n: l10n,
+    intent: intent,
+    timeout: timeout,
+  );
+  final timeoutDateTime = DateTime.now().add(timeout);
+  await FlutterCallkitIncoming.showCallkitIncoming(params);
+
+  while (DateTime.now().isBefore(timeoutDateTime)) {
+    await event.room.client.oneShotSync();
+    if (!event.room.hasActiveMatrixRtcCall) {
+      Logs().i('The other party has ended the call');
+      await FlutterCallkitIncoming.endCall(params.id);
+      break;
+    }
+    if (event.room.ownMatrixRtcMembership != null) {
+      Logs().d('User has joined the call.');
+      break;
+    }
+    if (event.room.getActiveMatrixRtcMembers().any(
+      (member) =>
+          member.senderId == event.room.client.userID! &&
+          member.deviceId != event.room.client.deviceID!,
+    )) {
+      Logs().i('User has accepted the call on a different device');
+      await FlutterCallkitIncoming.endCall(params.id);
+      break;
+    }
+  }
+}
+
+Future<void> cancelNotificationsOnSync(
+  SyncUpdate syncUpdate,
+  String clientName,
+  String userId,
+  L10n l10n,
+  FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin,
+) async {
+  final newReadRoomIds =
+      syncUpdate.rooms?.join?.entries
+          .where(
+            (entry) =>
+                (entry.value.ephemeral?.any(
+                      (event) =>
+                          event.type == 'm.receipt' &&
+                          event.content.values.any(
+                            (value) =>
+                                value is Map<String, Object?> &&
+                                (value
+                                            .tryGetMap<String, Object?>(
+                                              'm.read',
+                                            )
+                                            ?.keys
+                                            .contains(userId) ==
+                                        true ||
+                                    value
+                                            .tryGetMap<String, Object?>(
+                                              'm.read.private',
+                                            )
+                                            ?.keys
+                                            .contains(userId) ==
+                                        true),
+                          ),
+                    ) ??
+                    false) &&
+                entry.value.unreadNotifications?.notificationCount == 0,
+          )
+          .map((entry) => entry.key)
+          .toSet() ??
+      {};
+  if (newReadRoomIds.isEmpty) return;
+
+  List<ActiveNotification>? activeNotifications;
+
+  for (final roomId in newReadRoomIds) {
+    if (PlatformInfos.isMacOS || PlatformInfos.isIOS || PlatformInfos.isWeb) {
+      activeNotifications ??= await flutterLocalNotificationsPlugin
+          .getActiveNotifications();
+      for (final notification in activeNotifications) {
+        final payload = FluffyChatPushPayload.fromString(
+          notification.payload ?? '',
+        );
+        if (payload.clientName != clientName || payload.roomId != roomId) {
+          continue;
+        }
+        final id = notification.id;
+        // TODO: notifications from NSE have no id. How to clean them up?
+        if (id == null) continue;
+        await flutterLocalNotificationsPlugin.cancel(id: id);
+      }
+      continue;
+    }
+    final id = '${clientName}_$roomId'.hashCode;
+    await flutterLocalNotificationsPlugin.cancel(id: id);
+  }
+
+  if (PlatformInfos.isAndroid) {
+    await updateSummaryNotification(
+      clientName: clientName,
+      flutterLocalNotificationsPlugin: flutterLocalNotificationsPlugin,
+      l10n: l10n,
+    );
   }
 }
