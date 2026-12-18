@@ -37,6 +37,7 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
     await tester.runAsync(() => UpdateNotifier.showUpdateDialog(context));
     await tester.pump();
   }
