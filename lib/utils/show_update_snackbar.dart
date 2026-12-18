@@ -96,7 +96,10 @@ abstract class UpdateNotifier {
     if (!context.mounted) return;
 
     if (currentVersion != storedVersion) {
-      if (storedVersion != null) {
+      // Heiko Hilft: Dialog nur, wenn per config.json eingeschaltet. Die Version
+      // wird trotzdem gespeichert, damit ein spaeteres Einschalten nicht fuer
+      // alte Versionswechsel nachtraeglich einen Dialog zeigt.
+      if (storedVersion != null && AppSettings.showUpdateDialog.value) {
         showDialog(
           barrierDismissible: true,
           context: context,
