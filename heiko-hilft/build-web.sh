@@ -37,9 +37,10 @@ rustup component add rust-src --toolchain nightly
 
 flutter pub get
 dart format --output=none --set-exit-if-changed \
-  lib/utils/post_logout_redirect.dart lib/widgets/matrix.dart test/post_logout_redirect_test.dart
+  lib/utils/post_logout_redirect.dart lib/widgets/matrix.dart test/post_logout_redirect_test.dart \
+  lib/config/setting_keys.dart lib/utils/show_update_snackbar.dart test/update_dialog_test.dart
 flutter analyze
-flutter test test/post_logout_redirect_test.dart
+flutter test test/post_logout_redirect_test.dart test/update_dialog_test.dart
 
 ./scripts/prepare-web.sh
 rm -f ./assets/vodozemac/.gitignore

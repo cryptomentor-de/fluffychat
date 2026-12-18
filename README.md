@@ -15,6 +15,7 @@ Dieser Fork von [krille-chan/fluffychat](https://github.com/krille-chan/fluffych
 2. **Quellcode-Link** im Info-Dialog (`lib/config/app_config.dart`, `sourceCodeUrl`) zeigt auf diesen Fork.
 3. **Build** (`heiko-hilft/build-web.sh`, `heiko-hilft/Dockerfile`): Format-Prüfung und Test des Patches, `flutter analyze`, `flutter build web` mit der Flutter-Version aus `.fvmrc`, danach ein nginx-Image mit `build/web`. Gebaut wird auf den Cluster-Runnern von `cryptomentor-de/k8s` (Workflow `build-fluffychat-web.yaml`, Image `rg.fr-par.scw.cloud/cryptomentor/fluffychat-web`). Die Upstream-Workflows sind in diesem Fork deaktiviert.
 4. **Dependabot** (`.github/dependabot.yml`): nur Sicherheits-Updates, keine Versions-PRs.
+5. **Kein Dialog „Update installiert“** (`lib/utils/show_update_snackbar.dart`, Schalter in `lib/config/setting_keys.dart`): Upstream zeigt nach jedem Versionswechsel einen Dialog mit Spenden- und Changelog-Knopf. Im Fork ist er standardmäßig aus; der neue `config.json`-Schlüssel `showUpdateDialog` (`true`) schaltet ihn wieder ein. Die zuletzt gesehene Version wird weiter gespeichert.
 
 Beispiel `config.json`:
 

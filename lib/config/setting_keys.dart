@@ -83,6 +83,11 @@ enum AppSettings<T> {
   knownErrorHashes<List<String>>('chat.fluffy.known_crash_hashes', []),
   checkForUpdates<bool>('chat.fluffy.check_for_updates', true),
   lastUpdateCheckDate<String>('chat.fluffy.last_update_check_date', ''),
+
+  /// Heiko Hilft: Dialog "Update installiert" nach einem Versionswechsel.
+  /// Im Fork standardmaessig aus, per config.json (`"showUpdateDialog": true`)
+  /// wieder einschaltbar.
+  showUpdateDialog<bool>('chat.fluffy.show_update_dialog', false),
   fallbackLiveKitInstance<String>('chat.fluffy.fallback_live_kit_instance', '');
 
   final String key;
